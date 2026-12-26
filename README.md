@@ -168,6 +168,12 @@ NAME = { "$path" = "db.sqlite3" }
 cache_size = 4000
 ```
 
+## Running tests in parallel
+
+`manage.py test --parallel` can fail with `no such table` when the test database is a file, e.g. `"TEST": {"NAME": BASE_DIR / "test.sqlite3"}`. Django copies the database file for each process, but with `journal_mode=WAL` the newest changes can still be in the separate `-wal` file, which is not copied. This happens with both `sqlite_config` and the database backend.
+
+Use an in-memory test database, which is Django's default, to run tests in parallel.
+
 ## What is even happening here?
 
 The Django defaults for SQLite are fine for local dev or running tests, but they are not great for production use -- specifically when there are concurrent reads/writes to the database. `dj-lite` tunes SQLite so it can be safely used in production.
