@@ -79,8 +79,8 @@ def sqlite_config(
     warn_on_invalid_enum(Synchronous, synchronous)
     warn_on_invalid_enum(TempStore, temp_store)
 
-    if pragmas is None:
-        pragmas = {}
+    # Copy so that the passed-in dictionary is not changed
+    pragmas = dict(pragmas or {})
 
     # Get default pragmas based on kwargs passed in if there isn't an init_command passed-in
     if not init_command:
