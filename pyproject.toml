@@ -3,7 +3,7 @@ name = "dj-lite"
 version = "1.3.0"
 description = "Configure SQLite for production use with Django."
 readme = "README.md"
-requires-python = ">=3.9.7"
+requires-python = ">=3.10"
 license = "MIT"
 classifiers = [
     "Development Status :: 4 - Beta",
@@ -19,7 +19,6 @@ classifiers = [
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
     "Programming Language :: Python :: 3.15",
-    "Programming Language :: Python :: 3.9",
     "Typing :: Typed",
 ]
 
@@ -29,7 +28,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-    "django>=5.1; python_version >= '3.10'",
+    "django>=5.1",
     "mypy>=1.15.0",
     "ruff>=0.11.8",
     "pytest>=8.4.1",
