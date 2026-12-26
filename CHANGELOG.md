@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Add `dj_lite.backend` database backend to use the default configuration without calling `sqlite_config`.
+
 ## 1.3.0
 
 - Log warning when an invalid enum attribute is used.
