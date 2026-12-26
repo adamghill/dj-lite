@@ -19,10 +19,6 @@ def get_options(options: dict[str, Any]) -> dict[str, Any]:
     config_options = {k: v for k, v in options.items() if k in SQLITE_CONFIG_OPTIONS}
     connect_options = {k: v for k, v in options.items() if k not in SQLITE_CONFIG_OPTIONS}
 
-    # `sqlite_config` updates `pragmas` in place, so never pass in the dictionary from the settings
-    if config_options.get("pragmas"):
-        config_options["pragmas"] = dict(config_options["pragmas"])
-
     return {**connect_options, **sqlite_config(Path(), **config_options)["OPTIONS"]}
 
 

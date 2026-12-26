@@ -210,3 +210,13 @@ def test_extra_kwargs_overrides():
     actual = sqlite_config(Path("."), pragmas={"journal_mode": "OOPS"})
 
     assert actual == expected
+
+
+def test_pragmas_are_not_changed():
+    pragmas = {"something_extra": 123}
+
+    sqlite_config(Path("."), cache_size=9000, pragmas=pragmas)
+    actual = sqlite_config(Path("."), pragmas=pragmas)
+
+    assert pragmas == {"something_extra": 123}
+    assert "PRAGMA cache_size=2000;" in actual["OPTIONS"]["init_command"]
