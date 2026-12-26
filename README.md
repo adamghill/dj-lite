@@ -113,6 +113,61 @@ Maximum number of database disk pages to hold in memory. Defaults to `2000`.
 
 Additional PRAGMA statements to include in the init command. These will override any conflicting settings from other parameters.
 
+## Database backend
+
+`dj-lite` also includes a database backend with the same defaults as `sqlite_config`.
+
+```python
+# settings.py
+
+DATABASES = {
+  "default": {
+    "ENGINE": "dj_lite.backend",
+    "NAME": BASE_DIR / "db.sqlite3",
+  },
+}
+```
+
+Use the backend when settings cannot call Python, e.g. they are in a TOML file, or to only write plain settings. Otherwise, use `sqlite_config`. It keeps Django's own SQLite backend as the `ENGINE`, which some third-party packages look for.
+
+### OPTIONS
+
+`OPTIONS` can include any of the [`sqlite_config` keyword arguments](#args-and-kwargs) except for `file_name` and `engine`. They work the same way and only need to be set to change a default.
+
+```python
+# settings.py
+
+DATABASES = {
+  "default": {
+    "ENGINE": "dj_lite.backend",
+    "NAME": BASE_DIR / "db.sqlite3",
+    "OPTIONS": {
+      "cache_size": 4000,
+      "pragmas": {"wal_autocheckpoint": 500},
+    },
+  },
+}
+```
+
+- `pragmas` override the other options.
+- `init_command` replaces all of the default `pragmas`, so options like `cache_size` are ignored when it is set. Anything in `pragmas` is still added to the end.
+- Any other option is passed to [`sqlite3.connect`](https://docs.python.org/3/library/sqlite3.html#sqlite3.connect), like Django does.
+
+### TOML
+
+The backend works with [`dj-toml-settings`](https://github.com/adamghill/dj-toml-settings).
+
+```toml
+# pyproject.toml
+
+[tool.django.DATABASES.default]
+ENGINE = "dj_lite.backend"
+NAME = { "$path" = "db.sqlite3" }
+
+[tool.django.DATABASES.default.OPTIONS]
+cache_size = 4000
+```
+
 ## What is even happening here?
 
 The Django defaults for SQLite are fine for local dev or running tests, but they are not great for production use -- specifically when there are concurrent reads/writes to the database. `dj-lite` tunes SQLite so it can be safely used in production.
