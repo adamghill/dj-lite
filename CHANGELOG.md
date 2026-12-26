@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Add `dj_lite.backend` database backend to use the default configuration without calling `sqlite_config`.
+- Require Python 3.10 or later. `dj_lite` could not be imported with Python 3.9.
 
 ## 1.3.0
 
