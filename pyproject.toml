@@ -134,5 +134,5 @@ warn_unused_configs = true
 ignore_missing_imports = true
 
 [build-system]
-requires = ["uv_build>=0.8.12,<0.9.0"]
+requires = ["uv_build>=0.13.0,<0.14.0"]
 build-backend = "uv_build"
