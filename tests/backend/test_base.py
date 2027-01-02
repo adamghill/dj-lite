@@ -204,6 +204,21 @@ def test_sqlite_config_engine(tmp_path):
     connection.close()
 
 
+@pytest.mark.parametrize("engine", ["django.db.backends.sqlite3", "dj_lite.backend"])
+@pytest.mark.parametrize(("conn_max_age", "is_open"), [(0, False), (60, True), (None, True)])
+def test_conn_max_age(tmp_path, engine, conn_max_age, is_open):
+    config = sqlite_config(tmp_path, engine=engine, conn_max_age=conn_max_age)
+    connection = ConnectionHandler({"default": config})["default"]
+    connection.ensure_connection()
+
+    # Django calls this at the end of each request
+    connection.close_if_unusable_or_obsolete()
+
+    assert (connection.connection is not None) is is_open
+
+    connection.close()
+
+
 def test_settings_are_not_changed(tmp_path):
     databases = {
         "default": {

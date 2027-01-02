@@ -84,6 +84,15 @@ def test_timeout():
     assert actual == expected
 
 
+@pytest.mark.parametrize("conn_max_age", [60, None])
+def test_conn_max_age(conn_max_age):
+    assert sqlite_config(Path("."), conn_max_age=conn_max_age) == {**default, "CONN_MAX_AGE": conn_max_age}
+
+
+def test_conn_max_age_default_does_not_replace_setting():
+    assert {"CONN_MAX_AGE": 60, **sqlite_config(Path("."))}["CONN_MAX_AGE"] == 60
+
+
 def test_init_command():
     init_command = """
 PRAGMA journal_mode=WAL;

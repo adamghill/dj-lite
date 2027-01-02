@@ -115,6 +115,10 @@ Additional PRAGMA statements to include in the init command. These will override
 
 A warning is logged for an invalid `journal_mode`, `synchronous` or `temp_store`. SQLite ignores a `pragma` name that it does not know, so check the spelling of any others.
 
+### conn_max_age: `int` | `None`
+
+Seconds to keep a database connection open, which sets Django's [`CONN_MAX_AGE`](https://docs.djangoproject.com/en/stable/ref/settings/#conn-max-age). `None` never closes it. Defaults to `0`, which closes it after each request. See [Keep connections open](#keep-connections-open) for why to change it.
+
 ## Database backend
 
 `dj-lite` also includes a database backend with the same defaults as `sqlite_config`.
@@ -134,7 +138,7 @@ Use the backend when settings cannot call Python, e.g. they are in a TOML file, 
 
 ### OPTIONS
 
-`OPTIONS` can include any of the [`sqlite_config` keyword arguments](#args-and-kwargs) except for `file_name` and `engine`. They work the same way and only need to be set to change a default.
+`OPTIONS` can include any of the [`sqlite_config` keyword arguments](#args-and-kwargs) except for `file_name`, `engine` and `conn_max_age`. They work the same way and only need to be set to change a default.
 
 ```python
 # settings.py
@@ -178,18 +182,17 @@ cache_size = 4000
 
 ### Keep connections open
 
-Django closes the database connection at the end of each request by default, and the next request has to run all of the `pragmas` again. Set [`CONN_MAX_AGE`](https://docs.djangoproject.com/en/stable/ref/databases/#persistent-connections) to keep the connection open.
+Django closes the database connection at the end of each request by default, and the next request has to run all of the `pragmas` again. Set `conn_max_age` to use [persistent connections](https://docs.djangoproject.com/en/stable/ref/databases/#persistent-connections).
 
 ```python
 # settings.py
 
 DATABASES = {
-  "default": {
-    **sqlite_config(BASE_DIR),
-    "CONN_MAX_AGE": None,  # never close the connection
-  },
+  "default": sqlite_config(BASE_DIR, conn_max_age=None),  # never close the connection
 }
 ```
+
+With the [database backend](#database-backend), set `"CONN_MAX_AGE": None` next to `ENGINE`, not in `OPTIONS`.
 
 This makes a large difference. In a benchmark of small queries on Linux, 90% reads and 10% writes:
 
