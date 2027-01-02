@@ -1,11 +1,14 @@
 import logging
+import sqlite3
 import subprocess
 import sys
+import time
 from copy import deepcopy
-from threading import Thread
+from threading import Thread, Timer
 
 import pytest
 from django.core.exceptions import ImproperlyConfigured
+from django.db import OperationalError
 from django.db.backends.sqlite3.client import DatabaseClient
 from django.db.utils import ConnectionHandler
 from typeguard import TypeCheckError
@@ -257,6 +260,69 @@ def test_threads(tmp_path):
     assert options == expected
 
     connections.close_all()
+
+
+@pytest.fixture
+def writer(tmp_path):
+    """A connection that is writing to a database that does not use WAL yet.
+
+    SQLite does not wait for `timeout` when another connection switches the database to WAL.
+    """
+
+    connection = sqlite3.connect(tmp_path / "db.sqlite3", isolation_level=None, check_same_thread=False)
+    connection.execute("CREATE TABLE test (id INTEGER PRIMARY KEY)")
+    connection.execute("BEGIN IMMEDIATE")
+
+    yield connection
+
+    connection.close()
+
+
+def test_wal_switch_waits_for_writer(connect, writer):
+    timer = Timer(0.3, writer.execute, ["COMMIT"])
+    timer.start()
+
+    assert get_pragmas(connect()) == DEFAULT_PRAGMAS
+
+    timer.join()
+
+
+def test_wal_switch_stops_at_timeout(connect, writer):
+    connection = connect({"timeout": 1})
+    start = time.monotonic()
+
+    with pytest.raises(OperationalError, match="database is locked"):
+        connection.ensure_connection()
+
+    assert 1 <= time.monotonic() - start < 3
+    assert connection.connection is None
+
+
+def test_init_command_error_is_not_retried(connect):
+    connection = connect({"init_command": "SELECT * FROM missing;"})
+    start = time.monotonic()
+
+    with pytest.raises(OperationalError, match="no such table"):
+        connection.ensure_connection()
+
+    assert time.monotonic() - start < 1
+
+
+def test_connection_is_closed_after_init_command_error(connect):
+    opened = []
+
+    class Connection(sqlite3.Connection):
+        def __init__(self, *args, **kwargs):
+            super().__init__(*args, **kwargs)
+            opened.append(self)
+
+    with pytest.raises(OperationalError, match="no such table"):
+        connect({"init_command": "SELECT * FROM missing;", "factory": Connection}).ensure_connection()
+
+    assert len(opened) == 1
+
+    with pytest.raises(sqlite3.ProgrammingError, match="closed"):
+        opened[0].execute("SELECT 1")
 
 
 def test_in_memory(connect):

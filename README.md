@@ -153,6 +153,10 @@ DATABASES = {
 - `init_command` replaces all of the default `pragmas`, so options like `cache_size` are ignored when it is set. Anything in `pragmas` is still added to the end.
 - Any other option is passed to [`sqlite3.connect`](https://docs.python.org/3/library/sqlite3.html#sqlite3.connect), like Django does.
 
+### Switching to WAL
+
+The first connection to a new database switches it to WAL. SQLite does not wait for `timeout` when multiple processes do that at the same time, so some of them can fail right away with `database is locked`. The backend retries until `timeout`. `sqlite_config` cannot do that with Django's own backend.
+
 ### TOML
 
 The backend works with [`dj-toml-settings`](https://github.com/adamghill/dj-toml-settings).
