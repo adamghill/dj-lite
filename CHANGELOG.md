@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.5.0
 
 - Add the `conn_max_age` argument to `sqlite_config` to keep database connections open.
 - Retry the switch to WAL in `dj_lite.backend` when multiple processes open a new database at the same time. Some of them failed with `database is locked` without waiting for `timeout`.
