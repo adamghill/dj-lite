@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- Retry the switch to WAL in `dj_lite.backend` when multiple processes open a new database at the same time. Some of them failed with `database is locked` without waiting for `timeout`.
+- Fix the error when `init_command` does not end with a semicolon and `pragmas` is also set.
+- Accept a float for `timeout` and `None` for `transaction_mode`, like Django does.
+- Match the names in `pragmas` regardless of case, so `SYNCHRONOUS` overrides the default.
+- Log a warning for an invalid `journal_mode`, `synchronous` or `temp_store` in `pragmas`.
+- An empty `init_command` now sets no pragmas. It used to apply all of the defaults.
+- Remove the `typeguard` dependency. An incorrect type now raises `TypeError` instead of `typeguard.TypeCheckError`.
+- Include `py.typed` in the package, so that type checkers use the type hints.
+- Document persistent connections, `ATOMIC_REQUESTS`, running `migrate` first, and durability.
+
 ## 1.4.0
 
 - Add `dj_lite.backend` database backend to use the default configuration without calling `sqlite_config`.

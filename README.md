@@ -36,7 +36,7 @@ DATABASES = {
 }
 ```
 
-3. That's it! You're all set to go with the default configuration.
+3. That's it! You're all set to go with the default configuration. Before you deploy, read [Running in production](#running-in-production).
 
 ## Default configuration
 
@@ -174,6 +174,63 @@ NAME = { "$path" = "db.sqlite3" }
 cache_size = 4000
 ```
 
+## Running in production
+
+### Keep connections open
+
+Django closes the database connection at the end of each request by default, and the next request has to run all of the `pragmas` again. Set [`CONN_MAX_AGE`](https://docs.djangoproject.com/en/stable/ref/databases/#persistent-connections) to keep the connection open.
+
+```python
+# settings.py
+
+DATABASES = {
+  "default": {
+    **sqlite_config(BASE_DIR),
+    "CONN_MAX_AGE": None,  # never close the connection
+  },
+}
+```
+
+This makes a large difference. In a benchmark of small queries on Linux, 90% reads and 10% writes:
+
+| Reads per second | New connection per request | Persistent connection |
+| --- | --- | --- |
+| Django's defaults, 1 process | 2,091 | 2,850 |
+| `dj-lite`, 1 process | 1,411 | 5,643 |
+| Django's defaults, 8 processes | 1,863 | 1,506 |
+| `dj-lite`, 8 processes | 9,107 | 18,285 |
+
+- Django recommends to [not use persistent connections with ASGI](https://docs.djangoproject.com/en/stable/ref/databases/#caveats).
+- Restart the server after replacing the database file, e.g. when restoring a backup. Open connections keep using the old file.
+
+### Avoid `ATOMIC_REQUESTS`
+
+With `transaction_mode="IMMEDIATE"`, every transaction takes the write lock when it starts, even if it only reads. `ATOMIC_REQUESTS = True` puts each request in a transaction, so requests wait for each other. In a benchmark with 8 processes and read-only requests that took about 8ms, `IMMEDIATE` handled 111 requests per second and the slowest 1% took at least 2 seconds. `DEFERRED` handled 1,008.
+
+Leave `ATOMIC_REQUESTS` off and use `transaction.atomic()` around the code that writes. If it has to be on, add [`@transaction.non_atomic_requests`](https://docs.djangoproject.com/en/stable/topics/db/transactions/#django.db.transaction.non_atomic_requests) to the views that only read.
+
+Changing to `DEFERRED` is not a good fix for a site that also writes. A transaction that reads and then writes can fail with `database is locked` without waiting for `timeout`.
+
+### Run `migrate` before starting the server
+
+The first connection to a new database switches it to WAL. SQLite does not wait for `timeout` when multiple processes do that at the same time, so some of them can fail right away with `database is locked`. WAL is stored in the database file, so this can only happen until the first switch. Running `migrate` before the server starts avoids it.
+
+### Durability
+
+With `journal_mode=WAL` and `synchronous=NORMAL`, a power cut or an operating system crash can lose the most recent transactions, even though they were committed. It [should not corrupt the database](https://sqlite.org/pragma.html#pragma_synchronous), and nothing is lost when only the Django process crashes.
+
+Use `FULL` if losing the last few transactions is not acceptable, e.g. for payments. Writes are slower because SQLite syncs to disk after each transaction.
+
+```python
+# settings.py
+
+from dj_lite import Synchronous, sqlite_config
+
+DATABASES = {
+  "default": sqlite_config(BASE_DIR, synchronous=Synchronous.FULL),
+}
+```
+
 ## Running tests in parallel
 
 `manage.py test --parallel` can fail with `no such table` when the test database is a file, e.g. `"TEST": {"NAME": BASE_DIR / "test.sqlite3"}`. Django copies the database file for each process, but with `journal_mode=WAL` the newest changes can still be in the separate `-wal` file, which is not copied. This happens with both `sqlite_config` and the database backend.
@@ -182,7 +239,7 @@ Use an in-memory test database, which is Django's default, to run tests in paral
 
 ## What is even happening here?
 
-The Django defaults for SQLite are fine for local dev or running tests, but they are not great for production use -- specifically when there are concurrent reads/writes to the database. `dj-lite` tunes SQLite so it can be safely used in production.
+The Django defaults for SQLite are fine for local dev or running tests, but they are not great for production use -- specifically when there are concurrent reads/writes to the database. `dj-lite` tunes SQLite for production use. The defaults favor speed over keeping the last few transactions after a power cut, see [Durability](#durability).
 
 ### Pragmas
 
@@ -205,7 +262,7 @@ You might notice that the SQLite `foreign_keys` `pragma` is not included above. 
 
 According to the [Django documentation](https://docs.djangoproject.com/en/stable/ref/databases/#transactions-behavior), SQLite supports three transaction modes: `DEFERRED`, `IMMEDIATE`, and `EXCLUSIVE` -- the default is `DEFERRED`. However, "[to] make sure your transactions wait until timeout before raising “Database is Locked”, change the transaction mode to `IMMEDIATE`."
 
-In my experience, using `IMMEDIATE` has been ok as long as database queries are short.
+In my experience, using `IMMEDIATE` has been ok as long as transactions are short. Be careful with [`ATOMIC_REQUESTS`](#avoid-atomic_requests), which makes every request a transaction.
 
 ## Inspiration
 
@@ -213,7 +270,7 @@ In my experience, using `IMMEDIATE` has been ok as long as database queries are 
 - [Django, SQLite, and the Database is Locked Error](https://blog.pecar.me/django-sqlite-dblock)
 - [Gotchas with SQLite in Production](https://blog.pecar.me/sqlite-prod)
 - [Django SQLite Production Config](https://blog.pecar.me/sqlite-django-config)
-- [DjangoCon Europe 2024 | Django, SQLite, and Production](youtube.com/watch?v=GTDYwEXv-sE)
+- [DjangoCon Europe 2024 | Django, SQLite, and Production](https://www.youtube.com/watch?v=GTDYwEXv-sE)
 - [DjangoCon Europe 2023 | Use SQLite in production](https://www.youtube.com/watch?v=yTicYJDT1zE)
 
 ## Developing
