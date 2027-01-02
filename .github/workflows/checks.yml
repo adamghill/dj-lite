@@ -14,6 +14,8 @@ jobs:
           - "3.11"
           - "3.12"
           - "3.13"
+          - "3.14"
+          - "3.15"
 
     steps:
       - uses: actions/checkout@v4
@@ -33,6 +35,48 @@ jobs:
 
       - name: Run pytest
         run: uv run pytest
+
+  # The `pytest` job uses the Django versions in `uv.lock`, so this covers the other supported versions
+  django:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - python-version: "3.10"
+            django-version: "5.1"
+          - python-version: "3.13"
+            django-version: "5.1"
+          - python-version: "3.13"
+            django-version: "5.2"
+          - python-version: "3.12"
+            django-version: "6.0"
+          - python-version: "3.14"
+            django-version: "6.0"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v3
+        with:
+          enable-cache: true
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install the package
+        run: uv sync --all-extras --dev
+
+      - name: Install Django ${{ matrix.django-version }}
+        run: uv pip install "django==${{ matrix.django-version }}.*"
+
+      - name: Show the versions
+        run: uv run --no-sync python -c "import sys, django; print(sys.version, django.__version__)"
+
+      - name: Run pytest
+        run: uv run --no-sync pytest
 
   ruff:
     runs-on: ubuntu-latest
