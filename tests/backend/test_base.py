@@ -8,7 +8,7 @@ import pytest
 from django.core.exceptions import ImproperlyConfigured
 from django.db.backends.sqlite3.client import DatabaseClient
 from django.db.utils import ConnectionHandler
-from typeguard import TypeCheckError
+from typeguard import suppress_type_checks
 
 from dj_lite import JournalMode, TransactionMode, sqlite_config
 from dj_lite.backend.base import get_options
@@ -119,6 +119,38 @@ def test_init_command_with_pragmas(connect):
     assert pragmas["synchronous"] == 0
 
 
+def test_init_command_without_semicolon_with_pragmas(connect):
+    connection = connect({"init_command": "PRAGMA cache_size=3000", "pragmas": {"synchronous": "OFF"}})
+
+    pragmas = get_pragmas(connection)
+
+    assert pragmas["cache_size"] == 3000
+    assert pragmas["synchronous"] == 0
+
+
+def test_init_command_empty(connect):
+    connection = connect({"init_command": ""})
+
+    assert get_pragmas(connection, ["journal_mode", "synchronous"]) == {"journal_mode": "delete", "synchronous": 2}
+
+
+def test_pragma_name_is_case_insensitive(connect):
+    connection = connect({"pragmas": {"SYNCHRONOUS": "FULL"}})
+
+    assert get_pragmas(connection) == {**DEFAULT_PRAGMAS, "synchronous": 2}
+
+
+def test_timeout_float(connect):
+    assert get_pragmas(connect({"timeout": 0.5}), ["busy_timeout"]) == {"busy_timeout": 500}
+
+
+def test_transaction_mode_none(connect):
+    connection = connect({"transaction_mode": None})
+    connection.ensure_connection()
+
+    assert connection.transaction_mode is None
+
+
 @pytest.mark.parametrize("transaction_mode", ["DEFERRED", "exclusive", TransactionMode.EXCLUSIVE])
 def test_transaction_mode(connect, transaction_mode):
     connection = connect({"transaction_mode": transaction_mode})
@@ -140,7 +172,7 @@ def test_invalid_journal_mode_logs_warning(connect, caplog):
 
 
 def test_incorrect_type(connect):
-    with pytest.raises(TypeCheckError):
+    with suppress_type_checks(), pytest.raises(TypeError, match="`cache_size` must be an int"):
         connect({"cache_size": "ohno"}).ensure_connection()
 
 

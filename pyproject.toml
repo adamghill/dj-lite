@@ -23,9 +23,7 @@ classifiers = [
     "Typing :: Typed",
 ]
 
-dependencies = [
-    "typeguard>=2",
-]
+dependencies = []
 
 [dependency-groups]
 dev = [
@@ -34,6 +32,7 @@ dev = [
     "ruff>=0.11.8",
     "pytest>=8.4.1",
     "pytest-cov>0",
+    "typeguard>=4.8",
 ]
 
 [tool.uv]
@@ -110,7 +109,7 @@ ban-relative-imports = "all"
 "tests/**/*" = ["PLR2004", "S101", "TID252", "ARG001"]
 
 [tool.pytest.ini_options]
-addopts = "--quiet --failed-first -p no:warnings -m \"not slow\""
+addopts = "--quiet --failed-first -p no:warnings --typeguard-packages=dj_lite -m \"not slow\""
 testpaths = [
     "tests"
 ]
