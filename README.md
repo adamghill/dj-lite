@@ -192,7 +192,19 @@ DATABASES = {
 }
 ```
 
-With the [database backend](#database-backend), set `"CONN_MAX_AGE": None` next to `ENGINE`, not in `OPTIONS`.
+With the [database backend](#database-backend), set `CONN_MAX_AGE` next to `ENGINE`, not in `OPTIONS`.
+
+```python
+# settings.py
+
+DATABASES = {
+  "default": {
+    "ENGINE": "dj_lite.backend",
+    "NAME": BASE_DIR / "db.sqlite3",
+    "CONN_MAX_AGE": None,  # never close the connection
+  },
+}
+```
 
 This makes a large difference. In a benchmark of small queries on Linux, 90% reads and 10% writes:
 
