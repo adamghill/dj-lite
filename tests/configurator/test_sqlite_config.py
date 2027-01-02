@@ -2,7 +2,7 @@ from copy import deepcopy
 from pathlib import Path
 
 import pytest
-from typeguard import TypeCheckError
+from typeguard import suppress_type_checks
 
 from dj_lite import (
     SQLITE_INIT_COMMAND,
@@ -184,11 +184,51 @@ def test_journal_size_limit():
     assert actual == expected
 
 
-def test_incorrect_type():
-    with pytest.raises(TypeCheckError) as e:
-        sqlite_config(Path("."), journal_size_limit="ohno")
+@pytest.mark.parametrize("name", ["mmap_size", "journal_size_limit", "cache_size"])
+def test_incorrect_type(name):
+    with suppress_type_checks(), pytest.raises(TypeError) as e:
+        sqlite_config(Path("."), **{name: "ohno"})
 
-    assert e.exconly() == 'typeguard.TypeCheckError: argument "journal_size_limit" (str) is not an instance of int'
+    assert str(e.value) == f"`{name}` must be an int, not str: 'ohno'"
+
+
+@pytest.mark.parametrize(
+    ("pragmas", "expected"),
+    [
+        ({"journal_mode": "WALL"}, "JournalMode.WALL"),
+        ({"synchronous": "FULLL"}, "Synchronous.FULLL"),
+        ({"SYNCHRONOUS": "FULLL"}, "Synchronous.FULLL"),
+        ({"synchronous": 4}, "Synchronous.4"),
+        ({"temp_store": "MEMROY"}, "TempStore.MEMROY"),
+    ],
+)
+def test_invalid_pragma_logs_warning(caplog, pragmas, expected):
+    sqlite_config(Path("."), pragmas=pragmas)
+
+    assert [r.message.split("'")[1] for r in caplog.records] == [expected]
+
+
+def test_invalid_pragma_with_init_command_logs_warning(caplog):
+    sqlite_config(Path("."), init_command="", pragmas={"synchronous": "FULLL"})
+
+    assert len(caplog.records) == 1
+
+
+@pytest.mark.parametrize(
+    "pragmas",
+    [
+        {"synchronous": 2},
+        {"synchronous": "2"},
+        {"synchronous": "full"},
+        {"synchronous": Synchronous.FULL},
+        {"journal_mode": "'wal'"},
+        {"temp_store": 0},
+    ],
+)
+def test_valid_pragma_does_not_log_warning(caplog, pragmas):
+    sqlite_config(Path("."), pragmas=pragmas)
+
+    assert not caplog.records
 
 
 def test_extra_kwargs():

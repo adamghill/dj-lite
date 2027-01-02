@@ -73,17 +73,17 @@ Name of the SQLite database file. Defaults to `"db.sqlite3"`.
 
 Django database backend to use. Defaults to `"django.db.backends.sqlite3"`.
 
-### transaction_mode: `TransactionMode`
+### transaction_mode: `TransactionMode` | `None`
 
-The transaction locking behavior. Defaults to `TransactionMode.IMMEDIATE`.
+The transaction locking behavior. Defaults to `TransactionMode.IMMEDIATE`. `None` uses SQLite's own default, which is `DEFERRED`.
 
-### timeout: `int`
+### timeout: `float`
 
 Time in seconds to wait for a database lock before raising an error. Defaults to `5`.
 
 ### init_command: `str` | None
 
-Custom SQL command to execute when the database connection is created. If `None`, will be generated from other parameters.
+Custom SQL command to execute when the database connection is created. If `None`, will be generated from other parameters. An empty string sets no pragmas.
 
 ### journal_mode: `JournalMode`
 
@@ -112,6 +112,8 @@ Maximum number of database disk pages to hold in memory. Defaults to `2000`.
 ### pragmas: `dict` | `None`
 
 Additional PRAGMA statements to include in the init command. These will override any conflicting settings from other parameters.
+
+A warning is logged for an invalid `journal_mode`, `synchronous` or `temp_store`. SQLite ignores a `pragma` name that it does not know, so check the spelling of any others.
 
 ## Database backend
 
