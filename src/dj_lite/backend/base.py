@@ -7,8 +7,8 @@ from django.db.backends.sqlite3 import base
 
 from dj_lite.configurator import sqlite_config
 
-# `NAME` and `ENGINE` already cover the rest of the arguments
-SQLITE_CONFIG_OPTIONS = signature(sqlite_config).parameters.keys() - {"base_dir", "file_name", "engine"}
+# `NAME`, `ENGINE` and `CONN_MAX_AGE` already cover the rest of the arguments
+SQLITE_CONFIG_OPTIONS = signature(sqlite_config).parameters.keys() - {"base_dir", "file_name", "engine", "conn_max_age"}
 
 # Seconds between tries when a command fails because the database is locked
 RETRY_DELAY = 0.005

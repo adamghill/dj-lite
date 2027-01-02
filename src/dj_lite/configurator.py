@@ -51,6 +51,7 @@ def sqlite_config(
     journal_size_limit: int = 27103364,
     cache_size: int = 2000,
     pragmas: dict[str, Any] | None = None,
+    conn_max_age: int | None = 0,
 ) -> dict[str, Any]:
     """Generate a Django database configuration dictionary for SQLite. It provides sensible defaults
     while allowing customization of key SQLite parameters.
@@ -72,6 +73,8 @@ def sqlite_config(
         cache_size: Maximum number of database disk pages to hold in memory. Defaults to 2000.
         pragmas: Additional PRAGMA statements to include in the init command.
             These will override any conflicting settings from other parameters.
+        conn_max_age: Seconds to keep a database connection open, for Django's `CONN_MAX_AGE` setting.
+            `None` never closes it. Defaults to 0, which closes it after each request.
 
     Returns:
         A dictionary containing the database configuration for Django's DATABASES setting.
@@ -133,7 +136,7 @@ def sqlite_config(
             init_command = f"""{init_command}PRAGMA {key}={value};
 """
 
-    config = {
+    config: dict[str, Any] = {
         "ENGINE": engine,
         "NAME": base_dir / file_name,
         "OPTIONS": {
@@ -142,5 +145,9 @@ def sqlite_config(
             "init_command": init_command,
         },
     }
+
+    # 0 is already Django's default, so leave it out to not replace a `CONN_MAX_AGE` that is set elsewhere
+    if conn_max_age != 0:
+        config["CONN_MAX_AGE"] = conn_max_age
 
     return config
