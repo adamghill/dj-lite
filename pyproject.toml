@@ -99,7 +99,7 @@ lint.unfixable = [
 convention = "google"
 
 [tool.ruff.lint.isort]
-known-first-party = ["dj_toml_settings"]
+known-first-party = ["dj_lite"]
 
 [tool.ruff.lint.flake8-tidy-imports]
 ban-relative-imports = "all"

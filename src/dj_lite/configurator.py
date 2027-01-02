@@ -35,7 +35,7 @@ def sqlite_config(
     journal_size_limit: int = 27103364,
     cache_size: int = 2000,
     pragmas: dict[str, Any] | None = None,
-):
+) -> dict[str, Any]:
     """Generate a Django database configuration dictionary for SQLite. It provides sensible defaults
     while allowing customization of key SQLite parameters.
 
